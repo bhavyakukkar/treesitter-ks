@@ -15,7 +15,14 @@
 
         kast = inputs.kast.packages.${system}.default;
         tree-sitter = inputs.tree-sitter.packages.${system};
+
+        treesitter-ks = pkgs.callPackage ./package.ks.nix { };
       in {
+        packages = {
+          default = treesitter-ks;
+          inherit treesitter-ks;
+          # TODO HERE:
+        };
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
             rlwrap
@@ -25,18 +32,25 @@
             '')
             libbacktrace
             libunwind
-            clang
+            stdenv.cc
+            pkg-config
           ];
+          inputsFrom = [
+            inputs.self.packages.${system}.default
+          ];
+          shellHook = ''
+            export TS_API_H = "$(pkg-config --variable=includedir tree-sitter)";
+            export C_INCLUDE_PATH="$TS_API_H:$C_INCLUDE_PATH"
+            export CFLAGS="$CFLAGS `pkg-config --libs tree-sitter`"
+          '';
           KAST_SRC = "${inputs.kast}";
           KAST_LIB = "${kast}";
           KAST_C_SRC = "${kast}/c-runtime/src/*";
-          TS_DYLIB = "${tree-sitter.lib}/lib";
-          TS_LIB = "${tree-sitter.lib-a}/lib/libtree-sitter.a";
           TS_GRAMMAR_JSON_O = "${pkgs.tree-sitter-grammars.tree-sitter-json}/parser";
           TS_GRAMMAR_C_O = "${pkgs.tree-sitter-grammars.tree-sitter-c}/parser";
-          TS_API_H = "${inputs.tree-sitter}/lib/include/tree_sitter/api.h";
-          CC = "clang";
-          C_INCLUDE_PATH = "${inputs.tree-sitter}/lib/include:${kast}/c-runtime/include";
+          #CC = "clang";
+          #C_INCLUDE_PATH = "${inputs.tree-sitter}/lib/include:${kast}/c-runtime/include";
+          C_INCLUDE_PATH = "${kast}/c-runtime/include";
           CFLAGS = "-O0 -g -fsanitize=address,undefined,leak -lbacktrace -lunwind";
         };
       });
