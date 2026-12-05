@@ -39,7 +39,7 @@
             inputs.self.packages.${system}.default
           ];
           shellHook = ''
-            export TS_API_H = "$(pkg-config --variable=includedir tree-sitter)";
+            export TS_API_H="$(pkg-config --variable=includedir tree-sitter)";
             export C_INCLUDE_PATH="$TS_API_H:$C_INCLUDE_PATH"
             export CFLAGS="$CFLAGS `pkg-config --libs tree-sitter`"
           '';
